@@ -4,6 +4,13 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+# Local credentials and environment-specific configuration
+.env
+.env.*
+!.env.example
+application-local.properties
+application-*.local.properties
+
 ### STS ###
 .apt_generated
 .classpath

@@ -1,45 +1,70 @@
 package com.devconnect.DevConnect.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+@Entity
+@Table(name = "projects")
 public class Project {
-    private Long id;
-    private String name;
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long projectId;
+
+    @Column(name = "project_title", nullable = false)
+    private String projectTitle;
+
+    @Column(name = "description", nullable = false)
     private String description;
-    private Long developerId;
-    private List<String> skills;
-    private String githubURL;
-    private String liveURL;
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "project_tech_stack",
+            joinColumns = @JoinColumn(name = "project_id"),
+            inverseJoinColumns = @JoinColumn(name = "skill_id")
+    )
+    private List<Skill> techStack;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_id", nullable = false)
+    private Developer owner;
+
+    @Column(name = "github_url")
+    private String githubUrl;
+
+    @OneToMany(mappedBy = "project", cascade = CascadeType.ALL)
+    @JsonIgnore
+    private List<ProjectMember> members;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    public Project() {
+    @PrePersist
+    protected void onCreate() {
         this.createdAt = LocalDateTime.now();
     }
 
-    public Project(String name, String description, Long developerId) {
-        this.name = name;
-        this.description = description;
-        this.developerId = developerId;
-        this.createdAt = LocalDateTime.now();
-        this.skills = new ArrayList<>();
+
+    public Project() {}
+
+    public Long getProjectId() {
+        return projectId;
     }
 
-    public Long getId() {
-        return id;
+    public void setProjectId(Long projectId) {
+        this.projectId = projectId;
     }
 
-    public void setId(Long id) {
-        this.id = id;
+    public String getProjectTitle() {
+        return projectTitle;
     }
 
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
+    public void setProjectTitle(String projectTitle) {
+        this.projectTitle = projectTitle;
     }
 
     public String getDescription() {
@@ -50,46 +75,43 @@ public class Project {
         this.description = description;
     }
 
-    public Long getDeveloperId() {
-        return developerId;
+    public List<Skill> getTechStack() {
+        return techStack;
     }
 
-    public void setDeveloperId(Long developerId) {
-        this.developerId = developerId;
+    public void setTechStack(List<Skill> techStack) {
+        this.techStack = techStack == null ? new ArrayList<>() : new ArrayList<>(techStack);
     }
 
-    public List<String> getSkills() {
-        return skills;
+    public Developer getOwner() {
+        return owner;
     }
 
-    public void addSkill(String skill) {
-        if (this.skills == null) {
-            this.skills = new ArrayList<>();
+    public void setOwner(Developer owner) {
+        this.owner = owner;
+    }
+
+    public String getGithubUrl() {
+        return githubUrl;
+    }
+
+    public void setGithubUrl(String githubUrl) {
+        this.githubUrl = githubUrl;
+    }
+
+    public List<ProjectMember> getMembers() {
+        return members;
+    }
+
+    public void addMembers(List<ProjectMember> members) {
+        if(members == null || members.isEmpty()){
+            return;
         }
-        this.skills.add(skill);
-    }
 
-    public void addSkills(List<String> skills) {
-        if (this.skills == null) {
-            this.skills = new ArrayList<>();
+        if(this.members == null){
+            this.members = new ArrayList<>();
         }
-        this.skills.addAll(skills);
-    }
-
-    public String getGithubURL() {
-        return githubURL;
-    }
-
-    public void setGithubURL(String githubURL) {
-        this.githubURL = githubURL;
-    }
-
-    public String getLiveURL() {
-        return liveURL;
-    }
-
-    public void setLiveURL(String liveURL) {
-        this.liveURL = liveURL;
+        this.members.addAll(members);
     }
 
     public LocalDateTime getCreatedAt() {

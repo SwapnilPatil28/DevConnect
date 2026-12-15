@@ -1,8 +1,11 @@
 package com.devconnect.DevConnect.controller;
 
-import com.devconnect.DevConnect.model.Developer;
+import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequestDTO;
+import com.devconnect.DevConnect.dto.developer.DeveloperResponseDTO;
+import com.devconnect.DevConnect.dto.developer.PatchDeveloperRequestDTO;
+import com.devconnect.DevConnect.dto.developer.UpdateDeveloperRequestDTO;
 import com.devconnect.DevConnect.service.DeveloperService;
-import com.devconnect.DevConnect.service.Impl.DeveloperServiceImpl;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -13,60 +16,48 @@ import java.util.List;
 @RestController
 public class DeveloperController {
 
-    DeveloperService developerService;
+    private final DeveloperService developerService;
 
     public DeveloperController(DeveloperService developerService) {
         this.developerService = developerService;
     }
 
     @GetMapping
-    public List<Developer> getDevelopers() {
-        return developerService.getAllDevelopers();
+    public ResponseEntity<List<DeveloperResponseDTO>> getDevelopers() {
+        return ResponseEntity.ok(developerService.getAllDevelopers());
     }
 
     @GetMapping("/{id}")
-    public Developer getDeveloper(@PathVariable Long id) {
-        return developerService.getDeveloperById(id);
+    public ResponseEntity<DeveloperResponseDTO> getDeveloperById(@PathVariable Long id) {
+        return developerService.getDeveloperById(id)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @GetMapping("/search")
-    public List<Developer> getDeveloperBySkill(
-            @RequestParam String skill,
-            @RequestParam(required = false) String name,
-            @RequestParam(defaultValue = "10") int count) {
-
-        return developerService.getDevelopersBySkill(skill);
+    public ResponseEntity<List<DeveloperResponseDTO>> getDeveloperBySkill(@RequestParam String skill) {
+        return ResponseEntity.ok(developerService.getDevelopersBySkill(skill));
     }
 
     @PostMapping
-    public ResponseEntity<Developer> createDeveloper(@RequestBody Developer developer) {
-
-        Developer newDeveloper = developerService.createDeveloper(developer);
-
-        if(newDeveloper == null) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(new Developer());
-        }
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(newDeveloper);
+    public ResponseEntity<DeveloperResponseDTO> createDeveloper(
+            @Valid @RequestBody CreateDeveloperRequestDTO request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(developerService.createDeveloper(request));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Developer> updateDeveloper(@PathVariable Long id, @RequestBody Developer developer) {
-
-        Developer updatedDeveloper = developerService.updateDeveloper(id, developer);
-
-        return ResponseEntity.status(HttpStatus.OK).body(updatedDeveloper);
+    public ResponseEntity<DeveloperResponseDTO> replaceDeveloper(
+            @PathVariable Long id, @RequestBody UpdateDeveloperRequestDTO request) {
+        return developerService.replaceDeveloper(id, request)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteDeveloper(@PathVariable Long id) {
-
-        boolean deleted = developerService.deleteDeveloper(id);
-
-        if (!deleted) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
-
-        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+    @PatchMapping("/{id}")
+    public ResponseEntity<DeveloperResponseDTO> updateDeveloper(
+            @PathVariable Long id, @RequestBody PatchDeveloperRequestDTO request) {
+        return developerService.updateDeveloper(id, request)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 }

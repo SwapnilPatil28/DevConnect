@@ -1,0 +1,349 @@
+{
+  "info": {
+    "name": "DevConnect API",
+    "description": "Developer and project API requests. Run requests in order. The final two persistence-check requests can be rerun after restarting the application.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "developerId",
+      "value": ""
+    },
+    {
+      "key": "projectId",
+      "value": ""
+    },
+    {
+      "key": "developerEmail",
+      "value": ""
+    },
+    {
+      "key": "developerPhone",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Health endpoint responds successfully', function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create persistence-test developer",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const stamp = Date.now().toString();",
+              "pm.collectionVariables.set('developerEmail', `persistence-${stamp}@example.com`);",
+              "pm.collectionVariables.set('developerPhone', `+1${stamp.slice(-10)}`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Developer is created', function () {",
+              "    pm.response.to.have.status(201);",
+              "    const developer = pm.response.json();",
+              "    pm.expect(developer.id).to.exist;",
+              "    pm.collectionVariables.set('developerId', developer.id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Persistence Test Developer\",\n  \"email\": \"{{developerEmail}}\",\n  \"phoneNumber\": \"{{developerPhone}}\",\n  \"bio\": \"Temporary profile for checking PostgreSQL persistence\",\n  \"yearsOfExperience\": 3.0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/v1/developers"
+      }
+    },
+    {
+      "name": "Get developer",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/developers/{{developerId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Developer can be retrieved', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('developerId')));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List developers",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/developers"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Developer list includes the created developer', function () {",
+              "    pm.response.to.have.status(200);",
+              "    const ids = pm.response.json().map(developer => developer.id);",
+              "    pm.expect(ids).to.include(Number(pm.collectionVariables.get('developerId')));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PATCH developer",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Persisted Developer\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/v1/developers/{{developerId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Developer PATCH succeeds and keeps omitted fields', function () {",
+              "    pm.response.to.have.status(200);",
+              "    const developer = pm.response.json();",
+              "    pm.expect(developer.name).to.eql('Persisted Developer');",
+              "    pm.expect(developer.email).to.eql(pm.collectionVariables.get('developerEmail'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create persistence-test project",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"projectTitle\": \"PostgreSQL Persistence Test\",\n  \"description\": \"Temporary project for checking PostgreSQL persistence\",\n  \"ownerId\": {{developerId}},\n  \"techStackSkillIds\": [],\n  \"githubUrl\": \"https://github.com/example/persistence-test\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/v1/projects"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Project is created', function () {",
+              "    pm.response.to.have.status(201);",
+              "    const project = pm.response.json();",
+              "    pm.expect(project.projectId).to.exist;",
+              "    pm.collectionVariables.set('projectId', project.projectId);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get project",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/projects/{{projectId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Project can be retrieved', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().projectId).to.eql(Number(pm.collectionVariables.get('projectId')));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PATCH project",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"projectTitle\": \"Persisted Project\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/v1/projects/{{projectId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Project PATCH succeeds and keeps omitted fields', function () {",
+              "    pm.response.to.have.status(200);",
+              "    const project = pm.response.json();",
+              "    pm.expect(project.projectTitle).to.eql('Persisted Project');",
+              "    pm.expect(project.ownerId).to.eql(Number(pm.collectionVariables.get('developerId')));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Projects by developer",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/projects/developers/{{developerId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Developer project lookup includes the created project', function () {",
+              "    pm.response.to.have.status(200);",
+              "    const ids = pm.response.json().map(project => project.projectId);",
+              "    pm.expect(ids).to.include(Number(pm.collectionVariables.get('projectId')));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Persistence check - developer (rerun after restart)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/developers/{{developerId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Developer survived application restart', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().name).to.eql('Persisted Developer');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Persistence check - project (rerun after restart)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/projects/{{projectId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Project survived application restart', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().projectTitle).to.eql('Persisted Project');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
