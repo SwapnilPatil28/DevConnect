@@ -155,4 +155,4 @@ Import [`postman/DevConnect.postman_collection.json`](./postman/DevConnect.postm
 
 ## Scope and remaining limitations
 
-The required Lab 01 Developer and Project endpoints are implemented. Skill records must be seeded directly in PostgreSQL because this lab does not include skill-management endpoints. Project-member records are represented and included in project lookup, but there are no endpoints to manage memberships. Authentication, pagination, Bean Validation for every request type, and global exception handling are outside this lab's requested scope.
+The required Lab 01 Developer and Project endpoints are implemented. Skill records must be seeded directly in PostgreSQL because this lab does not include skill-management endpoints. Project-member records are represented and included in project lookup, but there are no endpoints to manage memberships.
